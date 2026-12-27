@@ -26,37 +26,41 @@ help:
 # 	echo "SUMMARY: ci-validate nba-smoke=$${nba_state}, nfl-smoke=$${nfl_state}"
 ci-validate:
 	@set -eu; \
-	format_smoke() { \
-		sport="$$1"; \
-		run_flag="$$2"; \
-		opt_out_flag="$$3"; \
-		sidecar_dir="$$4"; \
-		count=0; \
-		if [ -d "$$sidecar_dir" ]; then \
-			count=$$(find "$$sidecar_dir" -maxdepth 1 -type f 2>/dev/null | wc -l | tr -d ' '); \
-		fi; \
-		if [ "$$count" -eq 0 ]; then \
-			detail="no sidecars"; \
+	shopt -s nullglob; \
+	count_sidecars() { \
+		dir="$$1"; \
+		files=( "$$dir"/*.meta.json ); \
+		printf '%s' "$${#files[@]}"; \
+	}; \
+	format_state() { \
+		run_flag="$$1"; \
+		count="$$2"; \
+		if [ "$$run_flag" = "1" ]; then \
+			if [ "$$count" -eq 0 ]; then \
+				printf 'executed (no sidecars)'; \
+			else \
+				printf 'executed (%s sidecars)' "$$count"; \
+			fi; \
+		elif [ "$$count" -gt 0 ]; then \
+			printf 'skipped (opt-out, %s sidecars)' "$$count"; \
 		else \
-			detail="$${count} sidecars"; \
-		fi; \
-		if [ "$$run_flag" = "1" ] && [ "$$opt_out_flag" != "1" ]; then \
-			printf 'executed (%s)' "$$detail"; \
-		elif [ "$$opt_out_flag" = "1" ]; then \
-			printf 'skipped (opt-out, %s)' "$$detail"; \
-		else \
-			printf 'skipped (%s)' "$$detail"; \
+			printf 'skipped (no sidecars)'; \
 		fi; \
 	}; \
-	nba_run="$${RUN_NBA_CACHE_SMOKE:-0}"; \
-	nfl_run="$${RUN_NFL_CACHE_SMOKE:-0}"; \
-	nba_opt_out="$${SKIP_NBA_CACHE_SMOKE:-$${NBA_SMOKE_OPT_OUT:-0}}"; \
-	nfl_opt_out="$${SKIP_NFL_CACHE_SMOKE:-$${NFL_SMOKE_OPT_OUT:-0}}"; \
-	nba_dir="$${NBA_SIDECAR_DIR:-artifacts/nba-sidecars}"; \
-	nfl_dir="$${NFL_SIDECAR_DIR:-artifacts/nfl-sidecars}"; \
-	echo "Running local ci-validate (nba-smoke=$${nba_run}, nfl-smoke=$${nfl_run})"; \
-	nba_state=$$(format_smoke nba "$$nba_run" "$$nba_opt_out" "$$nba_dir"); \
-	nfl_state=$$(format_smoke nfl "$$nfl_run" "$$nfl_opt_out" "$$nfl_dir"); \
+	nba_count=$$(count_sidecars "data/raw/nba"); \
+	nfl_count=$$(count_sidecars "data/raw/nfl"); \
+	nba_run=0; \
+	if [ "$${RUN_NBA_CACHE_SMOKE:-0}" = "1" ] || [ "$${CI_NBA_CACHE_SMOKE:-0}" = "1" ]; then \
+		nba_run=1; \
+		$(MAKE) smoke-check-nba-cache; \
+	fi; \
+	nfl_run=0; \
+	if [ "$${RUN_NFL_CACHE_SMOKE:-0}" = "1" ] || [ "$${CI_NFL_CACHE_SMOKE:-0}" = "1" ]; then \
+		nfl_run=1; \
+		$(MAKE) smoke-check-nfl-cache; \
+	fi; \
+	nba_state=$$(format_state "$$nba_run" "$$nba_count"); \
+	nfl_state=$$(format_state "$$nfl_run" "$$nfl_count"); \
 	echo "SUMMARY: ci-validate nba-smoke=$${nba_state}, nfl-smoke=$${nfl_state}"
 
 local-validate:
