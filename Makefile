@@ -73,17 +73,18 @@ local-validate:
 	else \
 		python3 -m pytest tests/test_validate_nba_workflow.py tests/test_ci_validate_summary.py; \
 	fi
-	@$(MAKE) ci-validate 2>&1 | tee "$(LOCAL_LOG)"
-	@summary_line="$$(grep -E '^SUMMARY: ci-validate ' "$(LOCAL_LOG)" | tail -n 1 || true)"
-	@if [ -z "$$summary_line" ]; then \
+	@set -euo pipefail; \
+	$(MAKE) ci-validate 2>&1 | tee "$(LOCAL_LOG)" \
+	summary_line="$$(grep -E '^SUMMARY: ci-validate ' "$(LOCAL_LOG)" | tail -n 1 || true)" \
+	if [ -z "$$summary_line" ]; then \
 		echo "ERROR: missing SUMMARY: ci-validate line in $(LOCAL_LOG)" >&2; \
 		exit 1; \
-	fi
-	@pattern="^SUMMARY: ci-validate nba-smoke=$(EXPECTED_SMOKE_STATE) \\([^)]*\\), nfl-smoke=$(EXPECTED_SMOKE_STATE) \\([^)]*\\)$$"
-	@if ! printf '%s\n' "$$summary_line" | grep -Eq "$$pattern"; then \
+	fi; \
+	pattern="^SUMMARY: ci-validate nba-smoke=$(EXPECTED_SMOKE_STATE) \\([^)]*\\), nfl-smoke=$(EXPECTED_SMOKE_STATE) \\([^)]*\\)$$"; \
+	if ! printf '%s\n' "$$summary_line" | grep -Eq "$$pattern"; then \
 		echo "ERROR: summary mismatch (expected $(EXPECTED_SMOKE_STATE)): $$summary_line" >&2; \
 		exit 1; \
-	fi
+	fi; \
 	echo "OK: $$summary_line"
 
 test-hooks:
