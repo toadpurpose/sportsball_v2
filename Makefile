@@ -62,8 +62,8 @@ ci-validate:
 		nfl_run=1; \
 		$(MAKE) smoke-check-nfl-cache; \
 	fi; \
-	nba_state=$$(format_state "$$nba_run" "$$nba_count"); \
-	nfl_state=$$(format_state "$$nfl_run" "$$nfl_count"); \
+	nba_state=$(format_state "$$nba_run" "$$nba_count"); \
+	nfl_state=$(format_state "$$nfl_run" "$$nfl_count"); \
 	echo "SUMMARY: ci-validate nba-smoke=$${nba_state}, nfl-smoke=$${nfl_state}"
 
 local-validate:
