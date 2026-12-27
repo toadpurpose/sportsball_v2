@@ -50,20 +50,20 @@ ci-validate:
 			printf 'skipped (no sidecars)'; \
 		fi; \
 	}; \
-	nba_count=$(count_sidecars "data/raw/nba"); \
-	nfl_count=$(count_sidecars "data/raw/nfl"); \
+	nba_count=$$(count_sidecars "data/raw/nba"); \
+	nfl_count=$$(count_sidecars "data/raw/nfl"); \
 	nba_run=0; \
 	if [ "$${RUN_NBA_CACHE_SMOKE:-0}" = "1" ] || [ "$${CI_NBA_CACHE_SMOKE:-0}" = "1" ]; then \
 		nba_run=1; \
-		$(MAKE) smoke-check-nba-cache; \
+		$$(MAKE) smoke-check-nba-cache; \
 	fi; \
 	nfl_run=0; \
 	if [ "$${RUN_NFL_CACHE_SMOKE:-0}" = "1" ] || [ "$${CI_NFL_CACHE_SMOKE:-0}" = "1" ]; then \
 		nfl_run=1; \
-		$(MAKE) smoke-check-nfl-cache; \
+		$$(MAKE) smoke-check-nfl-cache; \
 	fi; \
-	nba_state=$(format_state "$$nba_run" "$$nba_count"); \
-	nfl_state=$(format_state "$$nfl_run" "$$nfl_count"); \
+	nba_state=$$(format_state "$$nba_run" "$$nba_count"); \
+	nfl_state=$$(format_state "$$nfl_run" "$$nfl_count"); \
 	echo "SUMMARY: ci-validate nba-smoke=$${nba_state}, nfl-smoke=$${nfl_state}"
 
 local-validate:
