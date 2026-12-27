@@ -74,8 +74,8 @@ local-validate:
 		python3 -m pytest tests/test_validate_nba_workflow.py tests/test_ci_validate_summary.py; \
 	fi
 	@set -euo pipefail; \
-	$(MAKE) ci-validate 2>&1 | tee "$(LOCAL_LOG)" \
-	summary_line="$$(grep -E '^SUMMARY: ci-validate ' "$(LOCAL_LOG)" | tail -n 1 || true)" \
+	$(MAKE) ci-validate 2>&1 | tee "$(LOCAL_LOG)"; \
+	summary_line="$$(grep -E '^SUMMARY: ci-validate ' "$(LOCAL_LOG)" | tail -n 1 || true)"; \
 	if [ -z "$$summary_line" ]; then \
 		echo "ERROR: missing SUMMARY: ci-validate line in $(LOCAL_LOG)" >&2; \
 		exit 1; \
