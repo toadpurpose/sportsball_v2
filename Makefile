@@ -80,7 +80,7 @@ local-validate:
 		exit 1; \
 	fi; \
 	echo "OK: $$summary_line"; \
-	mkdir -p "$(dirname "$(HISTORY_LOG)")"; \
+	mkdir -p "$(dirname "$(HISTORY_LOG))"; \
 	bash scripts/local-validate-history.sh \
 		--log-file "$(LOCAL_LOG)" \
 		--history-file "$(HISTORY_LOG)" \
