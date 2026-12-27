@@ -208,5 +208,6 @@ def _extract_ci_validate_recipe(makefile_text: str) -> str:
             r'stub_make "\1"',
             line,
         )
+        line = line.replace("$$", "$")
         lines.append(line)
     return "\n".join(lines)
