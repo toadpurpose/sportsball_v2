@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Git passes "<local_ref> <local_sha> <remote_ref> <remote_sha>" on stdin.
+zero_sha="0000000000000000000000000000000000000000"
+has_updates=0
+
+# Allowed paths for this repo's validation/hook setup (adjust as needed).
+allowlist_regex='^(Makefile|\.gitignore|\.pre-commit-config\.yaml|\.github/workflows/[^/]+\.yml|scripts/[^/]+\.(sh|py)|scripts/hooks/pre-push|tests/test_[^/]+\.py)$'
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ -n "${local_sha:-}" ] || continue
+  has_updates=1
+
+  # Deleting a remote branch has no local commits to inspect.
+  if [ "$local_sha" = "$zero_sha" ]; then
+    continue
+  fi
+
+  if [ "$remote_sha" = "$zero_sha" ]; then
+    range="$local_sha"
+  else
+    range="${remote_sha}..${local_sha}"
+  fi
+
+  # Check every file touched in the commits being pushed.
+  while IFS= read -r file; do
+    [ -n "$file" ] || continue
+    if ! printf '%s\n' "$file" | grep -Eq "$allowlist_regex"; then
+      echo "ERROR: pre-push blocked '$file' (outside allowlist)" >&2
+      exit 1
+    fi
+  done < <(git rev-list --no-commit-id --name-only "$range")
+done
+
+# If invoked manually with no stdin, still run the local checks.
+if [ "$has_updates" -eq 0 ] && [ -t 0 ]; then
+  pytest tests/test_validate_nba_workflow.py tests/test_ci_validate_summary.py
+  exit 0
+fi
+
+# Run the local validation suite before allowing a push.
+if command -v pytest >/dev/null 2>&1; then
+  pytest tests/test_validate_nba_workflow.py tests/test_ci_validate_summary.py
+fi
+
+if [ -f Makefile ] && grep -qE '^local-validate:' Makefile; then
+  make local-validate
+elif [ -f Makefile ] && grep -qE '^ci-validate:' Makefile; then
+  make ci-validate
+fi
