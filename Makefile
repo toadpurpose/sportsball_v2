@@ -26,11 +26,15 @@ help:
 # 	echo "SUMMARY: ci-validate nba-smoke=$${nba_state}, nfl-smoke=$${nfl_state}"
 ci-validate:
 	@set -eu; \
-	shopt -s nullglob; \
 	count_sidecars() { \
 		dir="$$1"; \
-		files=( "$$dir"/*.meta.json ); \
-		printf '%s' "$${#files[@]}"; \
+		count=0; \
+		if [ -d "$$dir" ]; then \
+			for f in "$$dir"/*.meta.json; do \
+				[ -e "$$f" ] && count=$$((count + 1)); \
+			done; \
+		fi; \
+		printf '%s' "$$count"; \
 	}; \
 	format_state() { \
 		run_flag="$$1"; \
