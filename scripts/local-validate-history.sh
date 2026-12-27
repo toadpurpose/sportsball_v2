@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-set -u
+set -euo pipefail
 
-history_file="artifacts/local-validate-history.log"
+history_file="${HISTORY_FILE:-artifacts/local-validate-history.log}"
+summary_line="${1:-${SUMMARY_LINE:-}}"
 mkdir -p "$(dirname "$history_file")"
-
+printf '%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$summary_line" >> "$history_file"
 make local-validate
 val_rc=$?
 
