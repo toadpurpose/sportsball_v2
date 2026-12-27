@@ -28,12 +28,13 @@ ci-validate:
 	@set -eu; \
 	count_sidecars() { \
 		dir="$$1"; \
+		count=0; \
 		if [ -d "$$dir" ]; then \
-			find "$$dir" -maxdepth 1 -name '*.meta.json' -type f 2>/dev/null | wc -l | tr -d ' '; \
+			count=$$(find "$$dir" -maxdepth 1 -name '*.meta.json' -type f 2>/dev/null | wc -l | tr -d ' '); \
 		else \
 			printf '0'; \
 		fi; \
-		printf '%s' "$$count"; \
+		printf '%s' "$${count:-0}"; \
 	}; \
 	format_state() { \
 		run_flag="$$1"; \
