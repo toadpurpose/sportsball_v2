@@ -17,13 +17,6 @@ help:
 	echo "  make setup-pre-push        Install/link scripts/hooks/pre-push into .git/hooks/pre-push"
 	echo "  make test-hooks            Run local pytest checks on hooks/summary tests"
 
-# Placeholder if your project does not already define ci-validate; keep your existing
-# project-specific ci-validate recipe if you already have one.
-# ci-validate:
-# 	echo "Running local ci-validate (nba-smoke=$${RUN_NBA_CACHE_SMOKE:-skipped}, nfl-smoke=$${RUN_NFL_CACHE_SMOKE:-skipped})"
-# 	nba_state="skipped"; [ "$${RUN_NBA_CACHE_SMOKE:-0}" = "1" ] && nba_state="executed"
-# 	nfl_state="skipped"; [ "$${RUN_NFL_CACHE_SMOKE:-0}" = "1" ] && nfl_state="executed"
-# 	echo "SUMMARY: ci-validate nba-smoke=$${nba_state}, nfl-smoke=$${nfl_state}"
 ci-validate:
 	@set -eu; \
 	count_sidecars() { \
