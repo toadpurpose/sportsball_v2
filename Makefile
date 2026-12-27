@@ -19,10 +19,44 @@ help:
 
 # Placeholder if your project does not already define ci-validate; keep your existing
 # project-specific ci-validate recipe if you already have one.
+# ci-validate:
+# 	echo "Running local ci-validate (nba-smoke=$${RUN_NBA_CACHE_SMOKE:-skipped}, nfl-smoke=$${RUN_NFL_CACHE_SMOKE:-skipped})"
+# 	nba_state="skipped"; [ "$${RUN_NBA_CACHE_SMOKE:-0}" = "1" ] && nba_state="executed"
+# 	nfl_state="skipped"; [ "$${RUN_NFL_CACHE_SMOKE:-0}" = "1" ] && nfl_state="executed"
+# 	echo "SUMMARY: ci-validate nba-smoke=$${nba_state}, nfl-smoke=$${nfl_state}"
 ci-validate:
-	echo "Running local ci-validate (nba-smoke=$${RUN_NBA_CACHE_SMOKE:-skipped}, nfl-smoke=$${RUN_NFL_CACHE_SMOKE:-skipped})"
-	nba_state="skipped"; [ "$${RUN_NBA_CACHE_SMOKE:-0}" = "1" ] && nba_state="executed"
-	nfl_state="skipped"; [ "$${RUN_NFL_CACHE_SMOKE:-0}" = "1" ] && nfl_state="executed"
+	@set -eu; \
+	format_smoke() { \
+		sport="$$1"; \
+		run_flag="$$2"; \
+		opt_out_flag="$$3"; \
+		sidecar_dir="$$4"; \
+		count=0; \
+		if [ -d "$$sidecar_dir" ]; then \
+			count=$$(find "$$sidecar_dir" -maxdepth 1 -type f 2>/dev/null | wc -l | tr -d ' '); \
+		fi; \
+		if [ "$$count" -eq 0 ]; then \
+			detail="no sidecars"; \
+		else \
+			detail="$${count} sidecars"; \
+		fi; \
+		if [ "$$run_flag" = "1" ] && [ "$$opt_out_flag" != "1" ]; then \
+			printf 'executed (%s)' "$$detail"; \
+		elif [ "$$opt_out_flag" = "1" ]; then \
+			printf 'skipped (opt-out, %s)' "$$detail"; \
+		else \
+			printf 'skipped (%s)' "$$detail"; \
+		fi; \
+	}; \
+	nba_run="$${RUN_NBA_CACHE_SMOKE:-0}"; \
+	nfl_run="$${RUN_NFL_CACHE_SMOKE:-0}"; \
+	nba_opt_out="$${SKIP_NBA_CACHE_SMOKE:-$${NBA_SMOKE_OPT_OUT:-0}}"; \
+	nfl_opt_out="$${SKIP_NFL_CACHE_SMOKE:-$${NFL_SMOKE_OPT_OUT:-0}}"; \
+	nba_dir="$${NBA_SIDECAR_DIR:-artifacts/nba-sidecars}"; \
+	nfl_dir="$${NFL_SIDECAR_DIR:-artifacts/nfl-sidecars}"; \
+	echo "Running local ci-validate (nba-smoke=$${nba_run}, nfl-smoke=$${nfl_run})"; \
+	nba_state=$$(format_smoke nba "$$nba_run" "$$nba_opt_out" "$$nba_dir"); \
+	nfl_state=$$(format_smoke nfl "$$nfl_run" "$$nfl_opt_out" "$$nfl_dir"); \
 	echo "SUMMARY: ci-validate nba-smoke=$${nba_state}, nfl-smoke=$${nfl_state}"
 
 local-validate:
