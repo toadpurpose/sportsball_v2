@@ -7,7 +7,7 @@ PRE_PUSH_SRC := scripts/hooks/pre-push
 PRE_PUSH_DST := .git/hooks/pre-push
 LINK_PRE_PUSH_HOOK ?= 0
 
-.PHONY: help ci-validate local-validate local-clean setup-pre-push test-hooks
+.PHONY: help ci-validate local-validate local-clean setup-pre-push test-hooks local-validate-history
 
 help:
 	@echo "Local targets:"
@@ -74,3 +74,12 @@ local-clean:
 	@find . -type d -name "__pycache__" -prune -exec rm -rf {} +
 	@find . -type f -name "*.pyc" -delete
 	@echo "Cleaned local logs, artifacts, and caches."
+
+local-validate-history:
+	@./scripts/local-validate-history.sh; \
+	rc=$$?; \
+	if [ -f artifacts/local-validate-history.log ]; then \
+		echo "--- Latest history entry ---"; \
+		tac artifacts/local-validate-history.log | awk '/^=== / { print; exit } { print }' | tac; \
+	fi; \
+	exit $$rc
