@@ -31,7 +31,9 @@ ci-validate:
 		count=0; \
 		if [ -d "$$dir" ]; then \
 			for f in "$$dir"/*.meta.json; do \
-				[ -e "$$f" ] && count=$$((count + 1)); \
+				if [ -e "$$f" ]; then \
+					count=$$((count + 1)); \
+				fi; \
 			done; \
 		fi; \
 		printf '%s' "$$count"; \
