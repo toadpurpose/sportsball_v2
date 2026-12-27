@@ -50,8 +50,8 @@ ci-validate:
 			printf 'skipped (no sidecars)'; \
 		fi; \
 	}; \
-	nba_count=$$(count_sidecars "data/raw/nba"); \
-	nfl_count=$$(count_sidecars "data/raw/nfl"); \
+	nba_count=$(count_sidecars "data/raw/nba"); \
+	nfl_count=$(count_sidecars "data/raw/nfl"); \
 	nba_run=0; \
 	if [ "$${RUN_NBA_CACHE_SMOKE:-0}" = "1" ] || [ "$${CI_NBA_CACHE_SMOKE:-0}" = "1" ]; then \
 		nba_run=1; \
