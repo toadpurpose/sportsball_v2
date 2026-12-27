@@ -2,6 +2,7 @@ SHELL := /usr/bin/env bash
 .SHELLFLAGS := -eu -o pipefail -c
 
 LOCAL_LOG ?= ci-validate.log
+HISTORY_LOG ?= artifacts/local-validate-history.log
 EXPECTED_SMOKE_STATE ?= skipped
 PRE_PUSH_SRC := scripts/hooks/pre-push
 PRE_PUSH_DST := .git/hooks/pre-push
@@ -78,7 +79,13 @@ local-validate:
 		echo "ERROR: summary mismatch (expected $(EXPECTED_SMOKE_STATE)): $$summary_line" >&2; \
 		exit 1; \
 	fi; \
-	echo "OK: $$summary_line"
+	echo "OK: $$summary_line"; \
+	mkdir -p "$(dirname "$(HISTORY_LOG)")"; \
+	bash scripts/local-validate-history.sh \
+		--log-file "$(LOCAL_LOG)" \
+		--history-file "$(HISTORY_LOG)" \
+		--summary "$$summary_line"
+
 
 test-hooks:
 	@if command -v pytest >/dev/null 2>&1; then \
