@@ -10,20 +10,20 @@ LINK_PRE_PUSH_HOOK ?= 0
 .PHONY: help ci-validate local-validate local-clean setup-pre-push test-hooks local-validate-history
 
 help:
-	@echo "Local targets:"
-	@echo "  make local-validate        Run pytest suites, make ci-validate, and assert SUMMARY line"
-	@echo "  make ci-validate           Run core validation check (override in your repo if needed)"
-	@echo "  make local-clean           Remove local logs, artifacts, and Python/pytest caches"
-	@echo "  make setup-pre-push        Install/link scripts/hooks/pre-push into .git/hooks/pre-push"
-	@echo "  make test-hooks            Run local pytest checks on hooks/summary tests"
+	echo "Local targets:"
+	echo "  make local-validate        Run pytest suites, make ci-validate, and assert SUMMARY line"
+	echo "  make ci-validate           Run core validation check (override in your repo if needed)"
+	echo "  make local-clean           Remove local logs, artifacts, and Python/pytest caches"
+	echo "  make setup-pre-push        Install/link scripts/hooks/pre-push into .git/hooks/pre-push"
+	echo "  make test-hooks            Run local pytest checks on hooks/summary tests"
 
 # Placeholder if your project does not already define ci-validate; keep your existing
 # project-specific ci-validate recipe if you already have one.
 ci-validate:
-	@echo "Running local ci-validate (nba-smoke=$${RUN_NBA_CACHE_SMOKE:-skipped}, nfl-smoke=$${RUN_NFL_CACHE_SMOKE:-skipped})"
-	@nba_state="skipped"; [ "$${RUN_NBA_CACHE_SMOKE:-0}" = "1" ] && nba_state="executed"
-	@nfl_state="skipped"; [ "$${RUN_NFL_CACHE_SMOKE:-0}" = "1" ] && nfl_state="executed"
-	@echo "SUMMARY: ci-validate nba-smoke=$$nba_state (local), nfl-smoke=$$nfl_state (local)"
+	echo "Running local ci-validate (nba-smoke=$${RUN_NBA_CACHE_SMOKE:-skipped}, nfl-smoke=$${RUN_NFL_CACHE_SMOKE:-skipped})"
+	nba_state="skipped"; [ "$${RUN_NBA_CACHE_SMOKE:-0}" = "1" ] && nba_state="executed"
+	nfl_state="skipped"; [ "$${RUN_NFL_CACHE_SMOKE:-0}" = "1" ] && nfl_state="executed"
+	echo "SUMMARY: ci-validate nba-smoke=$$nba_state (local), nfl-smoke=$$nfl_state (local)"
 
 local-validate:
 	@if command -v pytest >/dev/null 2>&1; then \
@@ -42,7 +42,7 @@ local-validate:
 		echo "ERROR: summary mismatch (expected $(EXPECTED_SMOKE_STATE)): $$summary_line" >&2; \
 		exit 1; \
 	fi
-	@echo "OK: $$summary_line"
+	echo "OK: $$summary_line"
 
 test-hooks:
 	@if command -v pytest >/dev/null 2>&1; then \
@@ -73,7 +73,7 @@ local-clean:
 	@rm -rf "$(LOCAL_LOG)" artifacts/ .pytest_cache/
 	@find . -type d -name "__pycache__" -prune -exec rm -rf {} +
 	@find . -type f -name "*.pyc" -delete
-	@echo "Cleaned local logs, artifacts, and caches."
+	echo "Cleaned local logs, artifacts, and caches."
 
 local-validate-history:
 	@./scripts/local-validate-history.sh; \
