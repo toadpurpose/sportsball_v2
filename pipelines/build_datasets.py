@@ -16,6 +16,7 @@ from features.nfl_player import build_nfl_player_features
 from ingest.adapters import (
     load_nba_player_boxscore,
     load_nba_schedules,
+    load_nfl_pbp,
     load_nfl_player_boxscore,
     load_nfl_schedules,
 )
@@ -53,6 +54,7 @@ def _load_or_ingest(
     cutoff = datetime.now(timezone.utc)
     loaders = {
         ("nfl", "schedules"): load_nfl_schedules,
+        ("nfl", "pbp"): load_nfl_pbp,
         ("nfl", "player_boxscore"): load_nfl_player_boxscore,
         ("nba", "schedules"): load_nba_schedules,
         ("nba", "player_boxscore"): load_nba_player_boxscore,
@@ -110,8 +112,15 @@ def main(argv: Sequence[str] | None = None) -> None:
     )
 
     if args.league == "nfl":
-        pbp_path = _latest_parquet(args.raw_dir / "nfl" / "pbp")
-        pbp_df = pl.read_parquet(pbp_path) if pbp_path else pl.DataFrame()
+        pbp_df, pbp_src = _load_or_ingest(
+            args.league,
+            "pbp",
+            seasons,
+            args.raw_dir,
+            args.ttl_seconds,
+            args.force_refresh,
+            args.from_cache_only,
+        )
         matchup_feat = build_nfl_matchup_features(sched_df, pbp_df) if pbp_df.height > 0 else pl.DataFrame()
         snap_path = _latest_parquet(args.raw_dir / "nfl" / "snap_counts")
         snap_df = pl.read_parquet(snap_path) if snap_path else None
