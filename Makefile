@@ -86,7 +86,7 @@ local-validate:
 		fi; \
 	fi; \
 	mkdir -p "$$(dirname "$(HISTORY_LOG)")"; \
-	VAL_RC="$$rc" HISTORY_FILE="$(HISTORY_LOG)" bash scripts/local-validate-history.sh "$${SUMMARY_LINE:-}; \
+	VAL_RC="$$rc" HISTORY_FILE="$(HISTORY_LOG)" bash scripts/local-validate-history.sh "$${SUMMARY_LINE:-}"; \
 	exit "$$rc"
 
 
