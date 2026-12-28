@@ -2,14 +2,17 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, Sequence
 
 import polars as pl
+import pandas as pd
+
+from sportsdataverse import nfl as sdv_nfl
 
 from config.schema_maps import normalize_with_aliases
-from ingest.cache_helper import CachePolicy, load_with_snapshot_cache
+from ingest.cache_helper import CachePolicy, load_with_snapshot_cache, build_cache_key, write_sidecar_metadata
 
 League = Literal["nfl", "nba"]
 Dataset = Literal["schedules", "player_boxscore"]
@@ -94,6 +97,15 @@ ADAPTER_SPECS: dict[tuple[League, Dataset], AdapterSpec] = {
     ),
 }
 
+
+
+def _to_polars(frame: Any) -> pl.DataFrame:
+    """Normalize pandas, polars, or mapping/list outputs into a Polars DataFrame."""
+    if isinstance(frame, pl.DataFrame):
+        return frame
+    if isinstance(frame, pd.DataFrame):
+        return pl.from_pandas(frame)
+    return pl.DataFrame(frame)
 
 def _resolve_sdv_loader(league: League, candidates: tuple[str, ...]) -> Callable[..., Any]:
     try:
@@ -261,3 +273,53 @@ def load_nba_player_boxscore(
         event_cutoff_utc=event_cutoff_utc,
         loader_override=loader_override,
     )
+
+
+def load_nfl_pbp(
+    seasons: Sequence[int],
+    *,
+    policy: CachePolicy,
+    event_cutoff_utc: datetime | None = None,
+) -> tuple[pl.DataFrame, Path, dict[str, Any]]:
+    """Load NFL play-by-play (nflverse) with filesystem caching and point-in-time filtering."""
+    season_list = sorted({int(s) for s in seasons})
+    cache_key = build_cache_key(
+        league="nfl",
+        dataset="pbp",
+        seasons=season_list,
+        event_cutoff_utc=event_cutoff_utc,
+    )
+    out_dir = policy.raw_root / "nfl" / "pbp"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_path = out_dir / f"{cache_key}.parquet"
+
+    if policy.cache_mode == "filesystem" and not policy.force_refresh and out_path.exists():
+        age_seconds = (datetime.now(timezone.utc) - datetime.fromtimestamp(out_path.stat().st_mtime, tz=timezone.utc)).total_seconds()
+        if age_seconds <= policy.ttl_seconds:
+            df = pl.read_parquet(out_path)
+            return df, out_path, {"cache_hit": True, "seasons": season_list}
+
+    raw = sdv_nfl.load_nfl_pbp(seasons=season_list)
+    df = _to_polars(raw)
+
+    if "season" in df.columns and season_list:
+        df = df.filter(pl.col("season").cast(pl.Int64, strict=False).is_in(season_list))
+
+    if event_cutoff_utc is not None:
+        cutoff_date = event_cutoff_utc.astimezone(timezone.utc).date()
+        if "game_date" in df.columns:
+            df = df.filter(
+                pl.col("game_date").cast(pl.Utf8, strict=False).str.slice(0, 10) <= cutoff_date.isoformat()
+            )
+
+    df.write_parquet(out_path)
+    meta = {
+        "cache_hit": False,
+        "league": "nfl",
+        "dataset": "pbp",
+        "seasons": season_list,
+        "rows": df.height,
+        "event_cutoff_utc": event_cutoff_utc.isoformat() if event_cutoff_utc else None,
+    }
+    write_sidecar_metadata(out_path, meta)
+    return df, out_path, meta
