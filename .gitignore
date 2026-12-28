@@ -26,3 +26,4 @@ env/
 run_tests.sh
 scratch1.py
 data
+config/config.py
