@@ -7,11 +7,35 @@ from typing import Sequence
 
 
 def build_team_game_pbp_summary(pbp: pl.DataFrame) -> pl.DataFrame:
-    """Aggregate play-by-play to (game_id, posteam) offensive efficiency."""
+    """Aggregate play-by-play to (game_id, team_abbr) offensive efficiency."""
+    required = {"game_id", "posteam", "epa"}
+    missing = required - set(pbp.columns)
+    if missing:
+        raise ValueError(f"PBP DataFrame missing required columns: {sorted(missing)}")
+
+    play_type_expr = (
+        pl.col("play_type").is_in(["pass", "run"])
+        if "play_type" in pbp.columns
+        else pl.lit(False)
+    )
+    rush_expr = pl.col("rush").eq(1) if "rush" in pbp.columns else pl.lit(False)
+    pass_expr = pl.col("pass").eq(1) if "pass" in pbp.columns else pl.lit(False)
+
+    int_expr = (
+        pl.col("interception").fill_null(0).sum().alias("ints_thrown")
+        if "interception" in pbp.columns
+        else pl.lit(0).alias("ints_thrown")
+    )
+    fumble_expr = (
+        pl.col("fumble_lost").fill_null(0).sum().alias("fumbles_lost")
+        if "fumble_lost" in pbp.columns
+        else pl.lit(0).alias("fumbles_lost")
+    )
+
     plays = pbp.filter(
         pl.col("posteam").is_not_null()
         & pl.col("epa").is_not_null()
-        & (pl.col("play_type").is_in(["pass", "run"]) | pl.col("rush").eq(1) | pl.col("pass").eq(1))
+        & (play_type_expr | rush_expr | pass_expr)
     )
 
     return (
@@ -20,8 +44,8 @@ def build_team_game_pbp_summary(pbp: pl.DataFrame) -> pl.DataFrame:
             pl.len().alias("plays"),
             pl.col("epa").mean().alias("epa_per_play"),
             (pl.col("epa") > 0).mean().alias("success_rate"),
-            pl.col("interception").fill_null(0).sum().alias("ints_thrown"),
-            pl.col("fumble_lost").fill_null(0).sum().alias("fumbles_lost"),
+            int_expr,
+            fumble_expr,
         )
         .rename({"posteam": "team_abbr"})
     )
