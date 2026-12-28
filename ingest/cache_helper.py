@@ -7,7 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Sequence
 
 import polars as pl
 
@@ -30,6 +30,57 @@ class CachePolicy:
     ttl_seconds: int = 3600
     raw_root: Path = Path("data/raw")
     force_refresh: bool = False
+
+def build_cache_key(
+    *,
+    league: str,
+    dataset: str,
+    seasons: Sequence[int],
+    event_cutoff_utc: datetime | None = None,
+    extra: dict[str, Any] | None = None,
+) -> str:
+    """Build a deterministic cache stem for raw Parquet snapshots."""
+    normalized_seasons = sorted({int(s) for s in seasons})
+    cutoff_str = (
+        event_cutoff_utc.astimezone(timezone.utc).isoformat()
+        if event_cutoff_utc is not None
+        else "latest"
+    )
+    payload = {
+        "league": league.lower(),
+        "dataset": dataset.lower(),
+        "seasons": normalized_seasons,
+        "event_cutoff_utc": cutoff_str,
+        "extra": extra or {},
+    }
+    digest = hashlib.sha256(
+        json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()[:12]
+    season_span = (
+        f"{normalized_seasons[0]}-{normalized_seasons[-1]}"
+        if normalized_seasons
+        else "none"
+    )
+    return f"{league.lower()}_{dataset.lower()}_{season_span}_{digest}"
+
+def sidecar_path_for(parquet_path: Path) -> Path:
+    """Return the sidecar metadata path matching *.meta.json conventions."""
+    return parquet_path.with_suffix(".meta.json")
+
+
+def write_sidecar_metadata(parquet_path: Path, metadata: dict[str, Any]) -> Path:
+    """Write atomic JSON sidecar metadata next to a cached Parquet file."""
+    meta_path = sidecar_path_for(parquet_path)
+    meta_path.parent.mkdir(parents=True, exist_ok=True)
+    record = {
+        "artifact_path": str(parquet_path),
+        "written_at_utc": datetime.now(timezone.utc).isoformat(),
+        **metadata,
+    }
+    tmp_path = meta_path.with_suffix(".meta.json.tmp")
+    tmp_path.write_text(json.dumps(record, indent=2, sort_keys=True), encoding="utf-8")
+    tmp_path.replace(meta_path)
+    return meta_path
 
 
 def describe_sdv_cache_env(league: str) -> dict[str, Any]:
