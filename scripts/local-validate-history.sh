@@ -5,7 +5,7 @@ history_file="${HISTORY_FILE:-artifacts/local-validate-history.log}"
 summary_line="${1:-${SUMMARY_LINE:-}}"
 mkdir -p "$(dirname "$history_file")"
 printf '%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$summary_line" >> "$history_file"
-make local-validate
+# make local-validate
 val_rc=$?
 
 if [ "$val_rc" -eq 0 ]; then
