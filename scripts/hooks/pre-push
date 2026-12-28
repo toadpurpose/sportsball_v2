@@ -1,51 +1,39 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Git passes "<local_ref> <local_sha> <remote_ref> <remote_sha>" on stdin.
+repo_root="$(git rev-parse --show-toplevel)"
+cd "$repo_root"
+
 zero_sha="0000000000000000000000000000000000000000"
-has_updates=0
+allowlist='^(\.github/workflows/(ci-validate|nba-ingest-and-smoke)\.yml|Makefile|\.pre-commit-config\.yaml|scripts/(validate_nba_workflow\.py|hooks/pre-push)|tests/test_(validate_nba_workflow|ci_validate_summary)\.py)$'
 
-# Allowed paths for this repo's validation/hook setup (adjust as needed).
-allowlist_regex='^(Makefile|\.gitignore|\.pre-commit-config\.yaml|\.github/workflows/[^/]+\.yml|scripts/[^/]+\.(sh|py)|scripts/hooks/pre-push|tests/test_[^/]+\.py)$'
-
+changed_files=""
 while read -r local_ref local_sha remote_ref remote_sha; do
-  [ -n "${local_sha:-}" ] || continue
-  has_updates=1
-
-  # Deleting a remote branch has no local commits to inspect.
+  [ -z "${local_sha:-}" ] && continue
   if [ "$local_sha" = "$zero_sha" ]; then
     continue
   fi
-
   if [ "$remote_sha" = "$zero_sha" ]; then
-    range="$local_sha"
-  else
-    range="${remote_sha}..${local_sha}"
-  fi
-
-  # Check every file touched in the commits being pushed.
-  while IFS= read -r file; do
-    [ -n "$file" ] || continue
-    if ! printf '%s\n' "$file" | grep -Eq "$allowlist_regex"; then
-      echo "ERROR: pre-push blocked '$file' (outside allowlist)" >&2
-      exit 1
+    base="$(git merge-base "$local_sha" "origin/main" 2>/dev/null || git rev-parse "${local_sha}~1" 2>/dev/null || true)"
+    if [ -n "$base" ]; then
+      range_files="$(git diff --name-only "$base..$local_sha")"
+    else
+      range_files="$(git diff-tree --no-commit-id --name-only -r "$local_sha")"
     fi
-  done < <(git rev-list --no-commit-id --name-only "$range")
+  else
+    range_files="$(git diff --name-only "$remote_sha..$local_sha")"
+  fi
+  changed_files+=$'\n'"$range_files"
 done
 
-# If invoked manually with no stdin, still run the local checks.
-if [ "$has_updates" -eq 0 ] && [ -t 0 ]; then
-  pytest tests/test_validate_nba_workflow.py tests/test_ci_validate_summary.py
-  exit 0
+changed_files="$(printf '%s\n' "$changed_files" | sed '/^$/d' | sort -u)"
+if [ -n "$changed_files" ]; then
+  unexpected="$(printf '%s\n' "$changed_files" | grep -Ev "$allowlist" || true)"
+  if [ -n "$unexpected" ]; then
+    echo "ERROR: pre-push detected files outside the allowlist:" >&2
+    printf '  %s\n' "$unexpected" >&2
+    exit 1
+  fi
 fi
 
-# Run the local validation suite before allowing a push.
-if command -v pytest >/dev/null 2>&1; then
-  pytest tests/test_validate_nba_workflow.py tests/test_ci_validate_summary.py
-fi
-
-if [ -f Makefile ] && grep -qE '^local-validate:' Makefile; then
-  make local-validate
-elif [ -f Makefile ] && grep -qE '^ci-validate:' Makefile; then
-  make ci-validate
-fi
+make test-hooks
