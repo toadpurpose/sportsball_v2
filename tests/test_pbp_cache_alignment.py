@@ -88,32 +88,34 @@ def test_load_nfl_pbp_and_matchup_column_alignment(monkeypatch, tmp_path):
         }
     )
 
-    # Stub external sportsdataverse / network loaders if present on adapters
-    for attr in dir(adapters):
-        if "pbp" in attr and attr != "load_nfl_pbp" and callable(getattr(adapters, attr)):
-            monkeypatch.setattr(adapters, attr, lambda *args, **kwargs: sample_pbp)
-
-    policy_obj = next(
-        (
-            getattr(adapters, name)
-            for name in ("CachePolicy", "LoadPolicy", "FetchPolicy", "DEFAULT_POLICY")
-            if hasattr(adapters, name)
-        ),
-        None,
+    policy = adapters.CachePolicy(
+        raw_root=tmp_path / "raw",
+        cace_mode="filesystem",
+        force_refresh=False,
+        ttl_seconds=3600
     )
 
-    policy_val = policy_obj() if callable(policy_obj) else (policy_obj or "offline")
+    calls = {"count": 0}
 
-    try:
-        pbp_df = _call_with_supported_kwargs(
-            adapters.load_nfl_pbp,
-            (),
-            {"seasons": [2025], "policy": policy_val, "cache": False, "use_cache": False},
-        )
-    except Exception as exc:
-        pytest.skip(f"load_nfl_pbp requires live/mocked backend signature: {exc}")
+    def fake_sdv_load_nfl_pbp(*, seasons):
+        calls["count"] += 1
+        assert seasons == [2025]
+        return sample_pbp
+      
+    monkeypatch.setattr(adapters.sdv_nfl, "load_nfl_pbp", fake_sdv_load_nfl_pbp)
 
+    pbp_df, out_path, meta = adapters.load_nfl_pbp([2025], policy=policy)
+    assert calls["count"] == 1
+    assert meta['cache_hit'] is False
+    assert out_path.exists()
+    assert out_path.with_suffix(".meta.json").exists()
     assert isinstance(pbp_df, pl.DataFrame)
+
+    cached_df, cached_path, cached_meta = adapters.load_nfl_pbp([2025], policy=policy)
+    assert calls["count"] == 1
+    assert cached_path == out_path
+    assert cached_meta["cache_hit"] is True
+    assert cached_df.equals(pbp_df)
 
     summary_fn = next(
         (
