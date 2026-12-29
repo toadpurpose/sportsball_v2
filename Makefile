@@ -144,4 +144,4 @@ smoke-check-nba-cache:
 	@PYTHONPATH=. python3 -c "import ingest.adapters as a, ingest.cache_helper as c; assert hasattr(a, 'CachePolicy') and hasattr(c, 'build_cache_key'); print('nba-cache-smoke-ok')"
 
 smoke-check-nfl-cache:
-	@PYTHONPATH=. python3 -c "import ingest.adapters as a, ingest.cache_helper as c; assert hasattr(a, 'CachePolicy') and hasattr(c, 'build_cache_key'); print('nba-cache-smoke-ok')"
+	@PYTHONPATH=. python3 -c "import ingest.adapters as a, ingest.cache_helper as c; assert hasattr(a, 'CachePolicy') and hasattr(c, 'build_cache_key'); print('nfl-cache-smoke-ok')"
