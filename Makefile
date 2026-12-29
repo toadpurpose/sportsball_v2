@@ -7,6 +7,7 @@ EXPECTED_SMOKE_STATE ?= skipped
 PRE_PUSH_SRC := scripts/hooks/pre-push
 PRE_PUSH_DST := .git/hooks/pre-push
 LINK_PRE_PUSH_HOOK ?= 0
+RUN_PBP_ALIGNMENT_TEST ?= 1
 PYTEST_TARGETS ?= tests/test_validate_nba_workflow.py tests/test_ci_validate_summary.py tests/test_pbp_cache_alignment.py
 HOOK_TEST_TARGETS ?= tests/test_validate_nba_workflow.py tests/test_ci_validate_summary.py
 
