@@ -12,6 +12,7 @@ PYTEST_TARGETS ?= tests/test_validate_nba_workflow.py tests/test_ci_validate_sum
 HOOK_TEST_TARGETS ?= tests/test_validate_nba_workflow.py tests/test_ci_validate_summary.py
 NBA_EXPECTED_SMOKE_STATE ?= $(if $(filter 1,$(RUN_NBA_CACHE_SMOKE)),executed,$(EXPECTED_SMOKE_STATE))
 NFL_EXPECTED_SMOKE_STATE ?= $(if $(filter 1,$(RUN_NFL_CACHE_SMOKE)),executed,$(EXPECTED_SMOKE_STATE))
+export NBA_EXPECTED_SMOKE_STATE NFL_EXPECTED_SMOKE_STATE
 
 .PHONY: help ci-validate local-validate local-clean setup-pre-push test-hooks local-validate-history smoke-check-nba-cache, smoke-check-nfl-cache
 
