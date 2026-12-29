@@ -184,6 +184,7 @@ def main(argv: Sequence[str] | None = None) -> None:
             args.ttl_seconds,
             args.force_refresh,
             args.from_cache_only,
+            cutoff,
         )
         sources["pbp"] = pbp_src
         matchup_feat = build_nfl_matchup_features(sched_df, pbp_df) if pbp_df.height > 0 else pl.DataFrame()
