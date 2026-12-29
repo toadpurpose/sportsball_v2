@@ -10,8 +10,10 @@ LINK_PRE_PUSH_HOOK ?= 0
 RUN_PBP_ALIGNMENT_TEST ?= 1
 PYTEST_TARGETS ?= tests/test_validate_nba_workflow.py tests/test_ci_validate_summary.py tests/test_pbp_cache_alignment.py
 HOOK_TEST_TARGETS ?= tests/test_validate_nba_workflow.py tests/test_ci_validate_summary.py
+NBA_EXPECTED_SMOKE_STATE ?= $(if $(filter 1,$(RUN_NBA_CACHE_SMOKE)),executed,$(EXPECTED_SMOKE_STATE))
+NFL_EXPECTED_SMOKE_STATE ?= $(if $(filter 1,$(RUN_NFL_CACHE_SMOKE)),executed,$(EXPECTED_SMOKE_STATE))
 
-.PHONY: help ci-validate local-validate local-clean setup-pre-push test-hooks local-validate-history
+.PHONY: help ci-validate local-validate local-clean setup-pre-push test-hooks local-validate-history smoke-check-nba-cache, smoke-check-nfl-cache
 
 help:
 	echo "Local targets:"
@@ -86,7 +88,7 @@ local-validate:
 		echo "ERROR: missing SUMMARY: ci-validate line in $(LOCAL_LOG)" >&2; \
 		rc=1; \
 	else \
-		pattern="^SUMMARY: ci-validate nba-smoke=$(EXPECTED_SMOKE_STATE) \\([^)]*\\), nfl-smoke=$(EXPECTED_SMOKE_STATE) \\([^)]*\\)$$"; \
+		pattern="^SUMMARY: ci-validate nba-smoke=$(NBA_EXPECTED_SMOKE_STATE) \\([^)]*\\), nfl-smoke=$(NFL_EXPECTED_SMOKE_STATE) \\([^)]*\\)$$"; \
 		if ! printf '%s\n' "$$summary_line" | grep -Eq "$$pattern"; then \
 			echo "ERROR: summary mismatch (expected $(EXPECTED_SMOKE_STATE)): $$summary_line" >&2; \
 			rc=1; \
@@ -137,3 +139,9 @@ local-validate-history:
 		tac artifacts/local-validate-history.log | awk '/^=== / { print; exit } { print }' | tac; \
 	fi; \
 	exit $$rc
+
+smoke-check-nba-cache:
+	@PYTHONPATH=. python3 -c "import ingest.adapters as a, ingest.cache_helper as c; assert hasattr(a, 'CachePolicy') and hasattr(c, 'build_cache_key'); print('nba-cache-smoke-ok')"
+
+smoke-check-nfl-cache:
+	@PYTHONPATH=. python3 -c "import ingest.adapters as a, ingest.cache_helper as c; assert hasattr(a, 'CachePolicy') and hasattr(c, 'build_cache_key'); print('nba-cache-smoke-ok')"

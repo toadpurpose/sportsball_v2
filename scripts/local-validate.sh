@@ -2,26 +2,35 @@
 set -euo pipefail
 
 expected_state="${1:-skipped}"
+nba_expected="${NBA_EXPECTED_SMOKE_STATE:-${2:-$expected_state}}"
+nfl_expected="${NFL_EXPECTED_SMOKE_STATE:-${3:-$expected_state}}"
 log_file="${LOCAL_LOG:-ci-validate.log}"
 
-case "$expected_state" in
-  skipped|executed) ;;
-  *)
-    echo "usage: $0 [skipped|executed]" >&2
-    exit 2
-    ;;
-esac
+for state in "$nba_expected" "$nfl_expected"; do
+  case "$state" in
+    skipped|executed) ;;
+    *)
+      echo "ERROR: invalid expected smoke state: $state" >&2
+      exit 2
+      ;;
+  esac
+done
 
 # Resolve the repository root so the script works regardless of current directory.
 repo_root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$repo_root"
 
 # Default smoke flags to match the requested mode unless explicitly set by the caller.
-if [ "$expected_state" = "executed" ]; then
+if [ "$nba_expected" = "executed" ]; then
   export RUN_NBA_CACHE_SMOKE="${RUN_NBA_CACHE_SMOKE:-1}"
+else
+  export RUN_NBA_CACHE_SMOKE="${RUN_NBA_CACHE_SMOKE:-0}"
+fi
+
+if [ "$nfl_expected" = "executed" ]; then
   export RUN_NFL_CACHE_SMOKE="${RUN_NFL_CACHE_SMOKE:-1}"
 else
-  unset RUN_NBA_CACHE_SMOKE RUN_NFL_CACHE_SMOKE || true
+  export RUN_NFL_CACHE_SMOKE="${RUN_NFL_CACHE_SMOKE:-0}"
 fi
 
 # 1. Run local pytest suites
@@ -45,7 +54,7 @@ if [ -z "$summary_line" ]; then
   exit 1
 fi
 
-pattern="^SUMMARY: ci-validate nba-smoke=${expected_state} \\([^)]*\\), nfl-smoke=${expected_state} \\([^)]*\\)$"
+pattern="^SUMMARY: ci-validate nba-smoke=${nba_expected} \\([^)]*\\), nfl-smoke=${nfl_expected} \\([^)]*\\)$"
 if ! printf '%s\n' "$summary_line" | grep -Eq "$pattern"; then
   echo "ERROR: summary mismatch (expected ${expected_state}): $summary_line" >&2
   exit 1
