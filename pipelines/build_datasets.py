@@ -189,6 +189,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         sources["pbp"] = pbp_src
         matchup_feat = build_nfl_matchup_features(sched_df, pbp_df) if pbp_df.height > 0 else pl.DataFrame()
         snap_path = _latest_parquet(args.raw_dir / "nfl" / "snap_counts")
+        sources["snap_counts"] = str(snap_path) if snap_path else None
         snap_df = pl.read_parquet(snap_path) if snap_path else None
         player_feat = build_nfl_player_features(
             player_df,
@@ -197,6 +198,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         )
     else:
         team_box_path = _latest_parquet(args.raw_dir / "nba" / "team_boxscore")
+        sources["snap_counts"] = str(snap_path) if snap_path else None
         team_box_df = pl.read_parquet(team_box_path) if team_box_path else None
         matchup_feat = build_nba_matchup_features(sched_df, team_boxscore=team_box_df)
         player_feat = build_nba_player_features(
@@ -229,7 +231,6 @@ def main(argv: Sequence[str] | None = None) -> None:
         "league": args.league,
         "seasons": seasons,
         "sources": sources,
-        "sources": {"schedules": sched_src, "player_boxscore": player_src},
         "outputs": {
             "matchup_features": str(matchup_out) if matchup_feat.height > 0 else None,
             "player_features": str(player_out) if wrote_player else None,
