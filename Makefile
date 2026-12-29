@@ -7,6 +7,8 @@ EXPECTED_SMOKE_STATE ?= skipped
 PRE_PUSH_SRC := scripts/hooks/pre-push
 PRE_PUSH_DST := .git/hooks/pre-push
 LINK_PRE_PUSH_HOOK ?= 0
+PYTEST_TARGETS ?= tests/test_validate_nba_workflow.py tests/test_ci_validate_summary.py tests/test_pbp_cache_alignment.py
+HOOK_TEST_TARGETS ?= tests/test_validate_nba_workflow.py tests/test_ci_validate_summary.py
 
 .PHONY: help ci-validate local-validate local-clean setup-pre-push test-hooks local-validate-history
 
@@ -62,10 +64,15 @@ ci-validate:
 	echo "SUMMARY: ci-validate nba-smoke=$${nba_state}, nfl-smoke=$${nfl_state}"
 
 local-validate:
-	@if command -v pytest >/dev/null 2>&1; then \
-		pytest tests/test_validate_nba_workflow.py tests/test_ci_validate_summary.py; \
+	@if [ "$${RUN_PBP_ALIGNMENT_TEST:-1}" = "1" ]; then \
+			targets="$(PYTEST_TARGETS)"; \
 	else \
-		python3 -m pytest tests/test_validate_nba_workflow.py tests/test_ci_validate_summary.py; \
+			targets="$(HOOK_TEST_TARGETS)"; \
+	fi; \	
+	if command -v pytest >/dev/null 2>&1; then \
+		pytest $$targets; \
+	else \
+		python3 -m pytest $$targets; \
 	fi
 	@set -euo pipefail; \
 	set +e; \
@@ -86,16 +93,16 @@ local-validate:
 		fi; \
 	fi; \
 	mkdir -p "$$(dirname "$(HISTORY_LOG)")"; \
-	VAL_RC="$$rc" HISTORY_FILE="$(HISTORY_LOG)" bash scripts/local-validate-history.sh "$${SUMMARY_LINE:-}"; \
+	VAL_RC="$$rc" HISTORY_FILE="$(HISTORY_LOG)" bash scripts/local-validate-history.sh "$$summary_line"; \
 	exit "$$rc"
 
 
 
 test-hooks:
 	@if command -v pytest >/dev/null 2>&1; then \
-		pytest tests/test_validate_nba_workflow.py tests/test_ci_validate_summary.py; \
+		pytest $(HOOK_TEST_TARGETS); \
 	else \
-		python3 -m pytest tests/test_validate_nba_workflow.py tests/test_ci_validate_summary.py; \
+		python3 -m pytest $(HOOK_TEST_TARGETS); \
 	fi
 
 setup-pre-push:
