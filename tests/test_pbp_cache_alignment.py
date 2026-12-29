@@ -89,6 +89,7 @@ def test_load_nfl_pbp_and_matchup_column_alignment(monkeypatch, tmp_path):
     )
 
     policy = adapters.CachePolicy(
+        league="nfl",
         raw_root=tmp_path / "raw",
         cache_mode="filesystem",
         force_refresh=False,
