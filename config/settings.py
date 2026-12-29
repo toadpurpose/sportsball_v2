@@ -9,8 +9,8 @@ import config.config as cfg
 
 @dataclass(frozen=True)
 class Settings:
-    project_root: Path = field(default_factory=lambda: Path(__file__).resolve().parents[1])
-    data_dir = Path(cfg.nfl_data_path)
+    project_root = Path(cfg.base_data_path)
+    
 
     random_seed: int = 42
 
