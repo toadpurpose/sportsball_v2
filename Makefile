@@ -71,11 +71,10 @@ local-validate:
 	else \
 			targets="$(HOOK_TEST_TARGETS)"; \
 	fi; \
-	PYTHONPATH=. python3 -m pytest $$targets
 	if command -v pytest >/dev/null 2>&1; then \
-		pytest $$targets; \
+		PYTHONPATH=. pytest $$targets; \
 	else \
-		python3 -m pytest $$targets; \
+		PYTHONPATH=. python3 -m pytest $$targets; \
 	fi
 	@set -euo pipefail; \
 	set +e; \
