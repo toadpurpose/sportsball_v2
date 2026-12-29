@@ -5,7 +5,7 @@ repo_root="$(git rev-parse --show-toplevel)"
 cd "$repo_root"
 
 zero_sha="0000000000000000000000000000000000000000"
-allowlist='^(\.github/workflows/(ci-validate|nba-ingest-and-smoke)\.yml|Makefile|\.gitignore|\.pre-commit-config\.yaml|config/settings\.py|scripts/(validate_nba_workflow\.py|hooks/pre-push|local-validate\.sh)|tests/(conftest\.py|test_(validate_nba_workflow|ci_validate_summary|pbp_cache_alignment)\.py))$'
+allowlist='^(\.github/workflows/(ci-validate|nba-ingest-and-smoke)\.yml|Makefile|\.gitignore|\.pre-commit-config\.yaml|config/settings\.py|scripts/(validate_nba_workflow\.py|local-validate\.sh|hooks/pre-push)|tests/(conftest\.py|test_(validate_nba_workflow|ci_validate_summary|pbp_cache_alignment)\.py))$'
 
 changed_files=""
 while read -r local_ref local_sha remote_ref remote_sha; do
