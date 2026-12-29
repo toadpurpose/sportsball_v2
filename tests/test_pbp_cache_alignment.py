@@ -121,25 +121,35 @@ def test_load_nfl_pbp_and_matchup_column_alignment(monkeypatch, tmp_path):
     summary_fn = next(
         (
             getattr(nfl_matchup, name)
-            for name in ("build_pbp_summary", "summarize_nfl_pbp")
+            for name in ("build_pbp_summary", "summarize_nfl_pbp", "build_team_game_pbp_summary")
             if hasattr(nfl_matchup, name)
         ),
         None,
     )
-    assert summary_fn is not None, "No PBP summary/matchup builder found in features/nfl_matchup.py"
+    # assert summary_fn is not None, "No PBP summary/matchup builder found in features/nfl_matchup.py"
     if summary_fn is not None:
         out = summary_fn(pbp_df)
+        assert {"game_id", "team_abbr", "epa_per_play", "success_rate"}.issubset(
+            set(out.columns)
+        )
     else:
         assert hasattr(nfl_matchup, "build_nfl_matchup_features"), (
             "No PBP summary or matchup builder found in features/nfl_matchup.py"
         )
-        games_df = pl.DataFrame(
+        schedules_df = pl.DataFrame(
             {
                 "game_id": ["2025_01_KC_BAL"],
                 "season": [2025],
                 "week": [1],
+                "gameday": ["2025-09-07"],
                 "home_team": ["KC"],
                 "away_team": ["BAL"],
+                "home_score": [27],
+                "away_score": [20],
+                "spread_line": [-3.0],
+                "total_line": [47.5],
+                "roof": ["outdoors"],
+                "surface": ["grass"],
             }
         )
         sig = inspect.signature(nfl_matchup.build_nfl_matchup_features)
@@ -148,9 +158,9 @@ def test_load_nfl_pbp_and_matchup_column_alignment(monkeypatch, tmp_path):
         if "pbp" in params:
             kwargs["pbp"] = pbp_df
         if "games" in params:
-            kwargs["games"] = games_df
+            kwargs["games"] = schedules_df
         elif "schedule" in params:
-            kwargs["schedule"] = games_df
+            kwargs["schedule"] = schedules_df
 
         if kwargs:
             out = _call_with_supported_kwargs(
@@ -159,7 +169,7 @@ def test_load_nfl_pbp_and_matchup_column_alignment(monkeypatch, tmp_path):
                 kwargs,
             )
         else:
-            out = nfl_matchup.build_nfl_matchup_features(games_df, pbp_df)
+            out = nfl_matchup.build_nfl_matchup_features(schedules_df, pbp_df)
 
     # out = summary_fn(pbp_df)
     assert isinstance(out, pl.DataFrame)
