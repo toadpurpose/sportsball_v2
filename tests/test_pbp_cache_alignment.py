@@ -93,11 +93,22 @@ def test_load_nfl_pbp_and_matchup_column_alignment(monkeypatch):
         if "pbp" in attr and attr != "load_nfl_pbp" and callable(getattr(adapters, attr)):
             monkeypatch.setattr(adapters, attr, lambda *args, **kwargs: sample_pbp)
 
+    policy_obj = next(
+        (
+            getattr(adapters, name)
+            for name in ("CachePolicy", "LoadPolicy", "FetchPolicy", "DEFAULT_POLICY")
+            if hasattr(adapters, name)
+        ),
+        None,
+    )
+
+    policy_val = policy_obj() if callable(policy_obj) else (policy_obj or "offline")
+
     try:
         pbp_df = _call_with_supported_kwargs(
             adapters.load_nfl_pbp,
             (),
-            {"seasons": [2025], "cache": False, "use_cache": False},
+            {"seasons": [2025], "policy": policy_val, "cache": False, "use_cache": False},
         )
     except Exception as exc:
         pytest.skip(f"load_nfl_pbp requires live/mocked backend signature: {exc}")
