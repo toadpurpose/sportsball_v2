@@ -69,7 +69,7 @@ local-validate:
 			targets="$(PYTEST_TARGETS)"; \
 	else \
 			targets="$(HOOK_TEST_TARGETS)"; \
-	fi; \	
+	fi; \
 	if command -v pytest >/dev/null 2>&1; then \
 		pytest $$targets; \
 	else \
@@ -96,8 +96,6 @@ local-validate:
 	mkdir -p "$$(dirname "$(HISTORY_LOG)")"; \
 	VAL_RC="$$rc" HISTORY_FILE="$(HISTORY_LOG)" bash scripts/local-validate-history.sh "$$summary_line"; \
 	exit "$$rc"
-
-
 
 test-hooks:
 	@if command -v pytest >/dev/null 2>&1; then \
