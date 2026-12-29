@@ -4,7 +4,7 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import config as cfg
+import config.config as cfg
 
 
 @dataclass(frozen=True)
