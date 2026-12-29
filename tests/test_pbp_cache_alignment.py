@@ -68,7 +68,7 @@ def test_write_sidecar_metadata_creates_valid_json(tmp_path: Path):
     assert isinstance(payload, dict)
 
 
-def test_load_nfl_pbp_and_matchup_column_alignment(monkeypatch):
+def test_load_nfl_pbp_and_matchup_column_alignment(monkeypatch, tmp_path):
     assert hasattr(adapters, "load_nfl_pbp")
 
     sample_pbp = pl.DataFrame(
