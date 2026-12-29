@@ -65,7 +65,8 @@ ci-validate:
 	echo "SUMMARY: ci-validate nba-smoke=$${nba_state}, nfl-smoke=$${nfl_state}"
 
 local-validate:
-	@if [ "$${RUN_PBP_ALIGNMENT_TEST:-1}" = "1" ]; then \
+	@targets="$(HOOK_TEST_TARGETS)"; \
+	if [ "$${RUN_PBP_ALIGNMENT_TEST:-1}" = "1" ]; then \
 			targets="$(PYTEST_TARGETS)"; \
 	else \
 			targets="$(HOOK_TEST_TARGETS)"; \
